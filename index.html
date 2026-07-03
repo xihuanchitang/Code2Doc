@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Code2Doc - 接口文档生成器</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">{ }</div>
+        <div>
+          <h1>Code2Doc</h1>
+          <p>零手写接口文档生成器</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="sampleBtn" class="button button-ghost">载入示例</button>
+        <button id="themeBtn" class="theme-toggle" type="button" aria-label="切换主题">🌙</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <aside class="sidebar">
+        <div class="panel-title">
+          <span class="dot"></span>
+          <span>接口配置与源码输入</span>
+        </div>
+
+        <section class="panel-section">
+          <div class="section-heading">
+            <h2>项目归档</h2>
+            <p>按项目名与模块名保存当前接口文档。</p>
+          </div>
+
+          <div class="field-row">
+            <label class="field">
+              <span>项目名</span>
+              <input id="projectName" type="text" placeholder="例如：智能任务平台">
+            </label>
+            <label class="field">
+              <span>模块名</span>
+              <input id="moduleName" type="text" placeholder="例如：任务导入">
+            </label>
+          </div>
+
+          <div class="button-row archive-actions">
+            <button id="saveConfigBtn" class="button button-primary" type="button">保存当前文档</button>
+            <button id="saveAsNewBtn" class="button button-ghost" type="button">另存为新文档</button>
+          </div>
+
+          <div id="saveStatus" class="save-status">当前内容尚未保存</div>
+          <div id="savedLibrary" class="saved-library"></div>
+        </section>
+
+        <section class="panel-section">
+          <div class="field-row">
+            <label class="field">
+              <span>请求方式</span>
+              <select id="httpMethod">
+                <option>POST</option>
+                <option>GET</option>
+                <option>PUT</option>
+                <option>DELETE</option>
+                <option>PATCH</option>
+              </select>
+            </label>
+            <label class="field field-wide">
+              <span>接口路径</span>
+              <input id="apiPath" type="text" placeholder="/api/user/{id}/info">
+            </label>
+          </div>
+
+          <label class="field">
+            <span>接口名称</span>
+            <input id="apiName" type="text" placeholder="获取用户详情">
+          </label>
+
+          <label class="field">
+            <span>接口描述</span>
+            <textarea id="apiDescription" rows="3" placeholder="接口整体描述，可留空后由系统推断"></textarea>
+          </label>
+
+          <div class="field-row">
+            <label class="field">
+              <span>Content-Type</span>
+              <select id="contentType">
+                <option>application/json</option>
+                <option>multipart/form-data</option>
+                <option>application/x-www-form-urlencoded</option>
+                <option>text/plain</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>响应包装</span>
+              <select id="responseWrapper">
+                <option value="data">标准 data 包裹</option>
+                <option value="none">裸对象</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="toggle-row">
+            <div>
+              <strong>智能补全缺失说明</strong>
+              <p>不开 API，仅用规则补齐空白描述，保持格式固定。</p>
+            </div>
+            <button id="assistToggle" class="switch is-on" type="button" aria-label="切换智能补全">
+              <span></span>
+            </button>
+          </div>
+        </section>
+
+        <section class="panel-section">
+          <div class="section-heading">
+            <h2>附加信息</h2>
+            <p>支持手动补充 Header、错误码和 Query DTO。</p>
+          </div>
+
+          <label class="field">
+            <span>请求头</span>
+            <textarea id="headersInput" rows="4" placeholder="Authorization | Bearer &lt;token&gt; | 是 | 用户认证令牌&#10;X-Trace-Id | trace-001 | 否 | 链路追踪ID"></textarea>
+          </label>
+
+          <label class="field">
+            <span>Query DTO / 参数源码</span>
+            <textarea id="queryCode" class="code-input" rows="7" spellcheck="false" placeholder="public class UserQueryDTO {&#10;    @NotNull&#10;    private Long id;&#10;}"></textarea>
+          </label>
+
+          <label class="field">
+            <span>错误码</span>
+            <textarea id="errorCodesInput" rows="4" placeholder="400 | 请求参数校验失败&#10;404 | 资源不存在&#10;500 | 服务器内部错误"></textarea>
+          </label>
+        </section>
+
+        <section class="panel-section code-section">
+          <div class="section-heading">
+            <h2>Java 源码</h2>
+            <p>直接粘贴 DTO / VO / Entity，支持多类与嵌套类解析。</p>
+          </div>
+
+          <label class="field">
+            <span>请求 DTO</span>
+            <textarea id="requestCode" class="code-input code-large" rows="14" spellcheck="false"></textarea>
+          </label>
+
+          <label class="field">
+            <span>响应 VO</span>
+            <textarea id="responseCode" class="code-input code-large" rows="14" spellcheck="false"></textarea>
+          </label>
+
+          <label class="field">
+            <span>Entity 源码</span>
+            <textarea id="entityCode" class="code-input code-large" rows="12" spellcheck="false"></textarea>
+          </label>
+
+          <div class="button-row">
+            <button id="generateBtn" class="button button-primary" type="button">生成接口文档</button>
+            <button id="resetBtn" class="button button-ghost" type="button">重置</button>
+          </div>
+        </section>
+      </aside>
+
+      <section class="preview-pane">
+        <div class="preview-header">
+          <div>
+            <h2>文档预览</h2>
+            <p>实时生成统一格式文档，可直接导出。</p>
+          </div>
+          <div class="button-row">
+            <button id="exportHtmlBtn" class="button button-ghost" type="button">导出 HTML</button>
+            <button id="exportMdBtn" class="button button-ghost" type="button">导出 Markdown</button>
+            <button id="exportPdfBtn" class="button button-ghost" type="button">导出 PDF</button>
+          </div>
+        </div>
+
+        <div class="preview-body">
+          <div id="emptyState" class="empty-state">
+            <div class="empty-mark">API</div>
+            <h3>左侧填写接口信息并粘贴源码</h3>
+            <p>系统会自动提取字段、注解、注释、嵌套结构，并生成统一风格的接口文档。</p>
+          </div>
+          <div id="previewRoot" class="preview-root" hidden></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

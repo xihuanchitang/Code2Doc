@@ -1,0 +1,1210 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Code2Doc - 零手写接口文档生成器</title>
+    <style>
+        :root {
+            --bg: #f5f6f8;
+            --surface: #ffffff;
+            --surface-2: #f9fafb;
+            --text: #1a1a2e;
+            --text-secondary: #5a5f72;
+            --text-muted: #8b8fa3;
+            --border: #e2e5ee;
+            --primary: #4f6ef7;
+            --primary-light: #eef1fe;
+            --primary-hover: #3b54d4;
+            --success: #22c55e;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --radius: 10px;
+            --radius-sm: 6px;
+            --radius-xs: 4px;
+            --shadow: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
+            --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.08), 0 2px 6px rgba(0, 0, 0, 0.04);
+            --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.1), 0 4px 12px rgba(0, 0, 0, 0.05);
+            --transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            --font-mono: 'SF Mono', 'Cascadia Code', 'JetBrains Mono', 'Fira Code', 'Consolas', 'Monaco', monospace;
+        }
+
+        .dark-mode {
+            --bg: #0f1119;
+            --surface: #1a1d2a;
+            --surface-2: #212433;
+            --text: #e8eaf0;
+            --text-secondary: #b0b5c6;
+            --text-muted: #6e7288;
+            --border: #2a2d3b;
+            --primary-light: #1e2545;
+            --shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+            --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.35);
+            --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.5);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            transition: background var(--transition), color var(--transition);
+            min-height: 100vh;
+        }
+
+        /* ========== 顶部导航 ========== */
+        .navbar {
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            padding: 0 24px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: var(--shadow);
+            transition: background var(--transition), border-color var(--transition);
+        }
+        .navbar-logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 700;
+            font-size: 20px;
+            color: var(--primary);
+            letter-spacing: -0.3px;
+            cursor: pointer;
+        }
+        .navbar-logo .icon-doc {
+            width: 34px;
+            height: 34px;
+            background: var(--primary);
+            border-radius: var(--radius-sm);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: 18px;
+        }
+        .navbar-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .btn {
+            padding: 8px 16px;
+            border-radius: var(--radius-sm);
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            border: 1px solid transparent;
+            transition: all var(--transition);
+            white-space: nowrap;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .btn-ghost {
+            background: transparent;
+            border-color: var(--border);
+            color: var(--text-secondary);
+        }
+        .btn-ghost:hover {
+            background: var(--surface-2);
+            color: var(--text);
+        }
+        .btn-primary {
+            background: var(--primary);
+            color: #fff;
+            font-weight: 600;
+        }
+        .btn-primary:hover {
+            background: var(--primary-hover);
+            box-shadow: var(--shadow-md);
+        }
+        .btn-sm {
+            padding: 5px 10px;
+            font-size: 12px;
+        }
+        .theme-toggle {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            cursor: pointer;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all var(--transition);
+            color: var(--text-secondary);
+        }
+        .theme-toggle:hover {
+            background: var(--surface-2);
+            color: var(--text);
+        }
+
+        /* ========== 主布局 ========== */
+        .main-container {
+            display: flex;
+            height: calc(100vh - 60px);
+            overflow: hidden;
+        }
+
+        /* ========== 左侧面板 ========== */
+        .left-panel {
+            width: 480px;
+            min-width: 400px;
+            background: var(--surface);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            transition: all var(--transition);
+            box-shadow: var(--shadow);
+            z-index: 10;
+        }
+        .panel-header {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border);
+            font-weight: 600;
+            font-size: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text);
+            flex-shrink: 0;
+        }
+        .panel-header .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--primary);
+        }
+        .input-section {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .input-group label {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .input-group input,
+        .input-group select,
+        .input-group textarea {
+            width: 100%;
+            padding: 9px 12px;
+            border: 1.5px solid var(--border);
+            border-radius: var(--radius-sm);
+            font-size: 13px;
+            background: var(--surface-2);
+            color: var(--text);
+            transition: all var(--transition);
+            font-family: inherit;
+            resize: vertical;
+        }
+        .input-group input:focus,
+        .input-group select:focus,
+        .input-group textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(79, 110, 247, 0.1);
+        }
+        .input-row {
+            display: flex;
+            gap: 10px;
+        }
+        .input-row .input-group {
+            flex: 1;
+        }
+        .tabs {
+            display: flex;
+            gap: 2px;
+            background: var(--surface-2);
+            border-radius: var(--radius-sm);
+            padding: 3px;
+        }
+        .tab {
+            flex: 1;
+            padding: 8px 12px;
+            font-size: 12px;
+            font-weight: 600;
+            text-align: center;
+            border-radius: var(--radius-xs);
+            cursor: pointer;
+            transition: all var(--transition);
+            color: var(--text-muted);
+            border: none;
+            background: transparent;
+            white-space: nowrap;
+        }
+        .tab.active {
+            background: var(--surface);
+            color: var(--primary);
+            box-shadow: var(--shadow);
+        }
+        .tab:hover:not(.active) {
+            color: var(--text-secondary);
+        }
+        .code-editor {
+            width: 100%;
+            min-height: 200px;
+            background: #1e2233;
+            color: #e0e4f0;
+            border: 1.5px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 14px;
+            font-family: var(--font-mono);
+            font-size: 12.5px;
+            line-height: 1.7;
+            resize: vertical;
+            tab-size: 4;
+            transition: all var(--transition);
+        }
+        .dark-mode .code-editor {
+            background: #131620;
+            border-color: var(--border);
+            color: #d0d5e8;
+        }
+        .code-editor:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(79, 110, 247, 0.12);
+        }
+        .hint-text {
+            font-size: 11px;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .upload-zone {
+            border: 2px dashed var(--border);
+            border-radius: var(--radius);
+            padding: 18px;
+            text-align: center;
+            cursor: pointer;
+            transition: all var(--transition);
+            color: var(--text-muted);
+            font-size: 13px;
+            background: var(--surface-2);
+        }
+        .upload-zone:hover {
+            border-color: var(--primary);
+            background: var(--primary-light);
+            color: var(--primary);
+        }
+
+        /* ========== 右侧预览 ========== */
+        .right-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: var(--bg);
+            overflow: hidden;
+        }
+        .preview-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 24px;
+            border-bottom: 1px solid var(--border);
+            background: var(--surface);
+            flex-shrink: 0;
+            gap: 12px;
+            transition: all var(--transition);
+        }
+        .preview-toolbar .title {
+            font-weight: 600;
+            font-size: 15px;
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .preview-toolbar .badge {
+            font-size: 11px;
+            font-weight: 600;
+            padding: 3px 8px;
+            border-radius: 20px;
+            background: var(--primary-light);
+            color: var(--primary);
+        }
+        .toolbar-actions {
+            display: flex;
+            gap: 8px;
+        }
+        .preview-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 28px 32px;
+            max-width: 900px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        /* ========== 文档卡片 ========== */
+        .doc-card {
+            background: var(--surface);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-md);
+            overflow: hidden;
+            transition: all var(--transition);
+            border: 1px solid var(--border);
+        }
+        .doc-card+.doc-card {
+            margin-top: 20px;
+        }
+        .doc-card-header {
+            background: var(--surface-2);
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 600;
+            font-size: 14px;
+            color: var(--text);
+            cursor: pointer;
+            user-select: none;
+            transition: all var(--transition);
+        }
+        .doc-card-header:hover {
+            background: var(--primary-light);
+        }
+        .doc-card-header .method-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            color: #fff;
+            text-transform: uppercase;
+        }
+        .method-post {
+            background: #4f6ef7;
+        }
+        .method-get {
+            background: #22c55e;
+        }
+        .method-put {
+            background: #f59e0b;
+        }
+        .method-delete {
+            background: #ef4444;
+        }
+        .doc-card-body {
+            padding: 0;
+            overflow: hidden;
+            transition: max-height 0.35s ease;
+        }
+        .doc-card-body.collapsed {
+            max-height: 0 !important;
+            padding: 0;
+        }
+        .doc-card-body-inner {
+            padding: 18px 20px;
+        }
+        .param-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+            margin: 10px 0;
+        }
+        .param-table th {
+            background: var(--surface-2);
+            text-align: left;
+            padding: 10px 12px;
+            font-weight: 600;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-secondary);
+            border-bottom: 2px solid var(--border);
+            white-space: nowrap;
+        }
+        .param-table td {
+            padding: 9px 12px;
+            border-bottom: 1px solid var(--border);
+            vertical-align: top;
+            color: var(--text);
+        }
+        .param-table tr:hover td {
+            background: var(--surface-2);
+        }
+        .required-dot {
+            color: #ef4444;
+            font-weight: 700;
+            font-size: 14px;
+        }
+        .type-tag {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 3px;
+            font-size: 11px;
+            font-weight: 600;
+            background: #eef1fe;
+            color: #4f6ef7;
+            font-family: var(--font-mono);
+        }
+        .dark-mode .type-tag {
+            background: #1e2545;
+            color: #8fa3f8;
+        }
+        .nested-indent {
+            padding-left: 20px;
+            border-left: 2px solid var(--border);
+            margin-left: 6px;
+        }
+        .json-block {
+            background: #1e2233;
+            color: #e0e4f0;
+            border-radius: var(--radius-sm);
+            padding: 16px;
+            font-family: var(--font-mono);
+            font-size: 12.5px;
+            line-height: 1.7;
+            overflow-x: auto;
+            white-space: pre;
+            position: relative;
+        }
+        .dark-mode .json-block {
+            background: #131620;
+            color: #d0d5e8;
+        }
+        .copy-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(255, 255, 255, 0.15);
+            border: none;
+            color: #fff;
+            padding: 5px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 11px;
+            font-weight: 600;
+            transition: all var(--transition);
+        }
+        .copy-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+        .section-title {
+            font-weight: 700;
+            font-size: 13px;
+            color: var(--text);
+            margin: 16px 0 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .section-title::before {
+            content: '';
+            width: 4px;
+            height: 16px;
+            background: var(--primary);
+            border-radius: 2px;
+            display: inline-block;
+        }
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-muted);
+        }
+        .empty-state .icon-big {
+            font-size: 64px;
+            margin-bottom: 16px;
+        }
+        .empty-state p {
+            font-size: 15px;
+        }
+        .ai-toggle-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+        .toggle-switch {
+            width: 40px;
+            height: 22px;
+            background: var(--border);
+            border-radius: 11px;
+            cursor: pointer;
+            position: relative;
+            transition: all var(--transition);
+        }
+        .toggle-switch.active {
+            background: var(--primary);
+        }
+        .toggle-switch::after {
+            content: '';
+            width: 18px;
+            height: 18px;
+            background: #fff;
+            border-radius: 50%;
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            transition: all var(--transition);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+        }
+        .toggle-switch.active::after {
+            left: 20px;
+        }
+        .flex-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .tag {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 500;
+            background: #fef3c7;
+            color: #b45309;
+        }
+        .dark-mode .tag {
+            background: #3d2e0a;
+            color: #fbbf24;
+        }
+
+        /* ========== 响应式 ========== */
+        @media (max-width: 900px) {
+            .main-container {
+                flex-direction: column;
+            }
+            .left-panel {
+                width: 100%;
+                min-width: auto;
+                max-height: 50vh;
+                border-right: none;
+                border-bottom: 1px solid var(--border);
+            }
+            .right-panel {
+                flex: 1;
+            }
+            .preview-content {
+                padding: 16px;
+            }
+        }
+
+        /* 滚动条美化 */
+        ::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--text-muted);
+        }
+    </style>
+</head>
+<body>
+    <!-- 导航栏 -->
+    <nav class="navbar">
+        <div class="navbar-logo" onclick="location.reload()">
+            <div class="icon-doc">{ }</div>
+            <span>Code2Doc</span>
+        </div>
+        <div class="navbar-actions">
+            <button class="btn btn-ghost btn-sm" onclick="alert('项目管理面板（原型演示）')">📁 我的项目</button>
+            <button class="btn btn-ghost btn-sm" onclick="alert('历史记录（原型演示）')">🕐 历史记录</button>
+            <button class="theme-toggle" id="themeToggle" title="切换暗色模式">🌙</button>
+        </div>
+    </nav>
+
+    <!-- 主体 -->
+    <div class="main-container">
+        <!-- 左侧输入面板 -->
+        <div class="left-panel">
+            <div class="panel-header">
+                <span class="dot"></span> 接口信息 & 代码输入
+            </div>
+            <div class="input-section">
+                <!-- 接口基础信息 -->
+                <div class="input-row">
+                    <div class="input-group">
+                        <label>请求方式</label>
+                        <select id="httpMethod">
+                            <option value="POST">POST</option>
+                            <option value="GET">GET</option>
+                            <option value="PUT">PUT</option>
+                            <option value="DELETE">DELETE</option>
+                        </select>
+                    </div>
+                    <div class="input-group" style="flex:2;">
+                        <label>接口路径</label>
+                        <input type="text" id="apiPath" value="/api/user/info" placeholder="/api/user/info">
+                    </div>
+                </div>
+                <div class="input-group">
+                    <label>接口名称</label>
+                    <input type="text" id="apiName" value="获取用户详细信息" placeholder="接口名称">
+                </div>
+
+                <!-- AI辅助开关 -->
+                <div class="ai-toggle-row">
+                    <span>🤖 AI 智能补全描述</span>
+                    <div class="toggle-switch active" id="aiToggle" onclick="toggleAI()"></div>
+                    <span style="font-size:11px;color:var(--text-muted);">开启后自动生成缺失的字段说明</span>
+                </div>
+
+                <!-- 代码标签页 -->
+                <div class="tabs" id="codeTabs">
+                    <button class="tab active" data-tab="dto">📦 DTO (请求体)</button>
+                    <button class="tab" data-tab="vo">📋 VO (响应体)</button>
+                    <button class="tab" data-tab="entity">🗄️ Entity (实体类)</button>
+                </div>
+
+                <!-- 代码编辑区 -->
+                <textarea class="code-editor" id="codeEditor" spellcheck="false">/**
+ * 用户信息请求DTO
+ */
+public class UserInfoDTO {
+    @NotNull(message = "用户ID不能为空")
+    @JsonProperty("user_id")
+    private Long userId;
+
+    @NotBlank
+    @Size(max = 50, message = "姓名长度不超过50")
+    private String name;
+
+    @Email
+    private String email;
+
+    @JsonFormat(pattern = "yyyy-MM-dd")
+    private Date birthday;
+
+    private Integer age;
+}</textarea>
+
+                <!-- 上传区域 -->
+                <div class="upload-zone" onclick="alert('文件上传功能（原型演示）')">
+                    📂 拖拽 .java 文件到此处，或 <strong>点击上传</strong>
+                </div>
+                <div class="hint-text">💡 支持粘贴代码、上传 .java 文件，解析注解和JavaDoc</div>
+
+                <!-- 生成按钮 -->
+                <button class="btn btn-primary" style="width:100%;justify-content:center;padding:12px;font-size:15px;margin-top:4px;" onclick="generateDoc()">
+                    ⚡ 生成接口文档
+                </button>
+            </div>
+        </div>
+
+        <!-- 右侧预览面板 -->
+        <div class="right-panel">
+            <div class="preview-toolbar">
+                <div class="title">
+                    📄 文档预览
+                    <span class="badge">实时预览</span>
+                </div>
+                <div class="toolbar-actions">
+                    <button class="btn btn-ghost btn-sm" onclick="alert('导出PDF（原型演示）')">📥 导出PDF</button>
+                    <button class="btn btn-ghost btn-sm" onclick="alert('导出Markdown（原型演示）')">📝 导出MD</button>
+                    <button class="btn btn-ghost btn-sm" onclick="alert('已复制分享链接！（原型演示）')">🔗 分享链接</button>
+                </div>
+            </div>
+            <div class="preview-content" id="previewContent">
+                <!-- 默认空状态 -->
+                <div class="empty-state" id="emptyState">
+                    <div class="icon-big">📋</div>
+                    <p><strong>在左侧粘贴代码并点击生成</strong></p>
+                    <p style="font-size:13px;color:var(--text-muted);">支持 DTO、VO、Entity 类代码解析</p>
+                    <p style="font-size:12px;color:var(--text-muted);">格式统一 · 自动美化 · 前端友好</p>
+                </div>
+                <!-- 文档卡片区（初始隐藏） -->
+                <div id="docArea" style="display:none;"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ========== 主题切换 ==========
+        const themeToggle = document.getElementById('themeToggle');
+        let isDark = false;
+        themeToggle.addEventListener('click', () => {
+            isDark = !isDark;
+            document.body.classList.toggle('dark-mode', isDark);
+            themeToggle.textContent = isDark ? '☀️' : '🌙';
+            // 重新渲染文档（如果已生成）
+            if (document.getElementById('docArea').style.display !== 'none') {
+                generateDoc();
+            }
+        });
+
+        // ========== AI开关 ==========
+        let aiEnabled = true;
+
+        function toggleAI() {
+            aiEnabled = !aiEnabled;
+            const toggle = document.getElementById('aiToggle');
+            toggle.classList.toggle('active', aiEnabled);
+        }
+
+        // ========== 代码标签页切换 ==========
+        const codeTabs = document.getElementById('codeTabs');
+        const codeEditor = document.getElementById('codeEditor');
+        const tabData = {
+            dto: `/**
+ * 用户信息请求DTO
+ */
+public class UserInfoDTO {
+    @NotNull(message = "用户ID不能为空")
+    @JsonProperty("user_id")
+    private Long userId;
+
+    @NotBlank
+    @Size(max = 50, message = "姓名长度不超过50")
+    private String name;
+
+    @Email
+    private String email;
+
+    @JsonFormat(pattern = "yyyy-MM-dd")
+    private Date birthday;
+
+    private Integer age;
+}`,
+            vo: `/**
+ * 用户信息响应VO
+ */
+public class UserInfoVO {
+    @JsonProperty("user_id")
+    private Long userId;
+
+    private String name;
+    private String email;
+    private String birthday;
+    private Integer age;
+
+    @JsonProperty("role_info")
+    private RoleDTO roleInfo;
+
+    @JsonProperty("order_list")
+    private List<OrderDTO> orderList;
+}
+
+public class RoleDTO {
+    private String roleName;
+    private Integer level;
+}
+
+public class OrderDTO {
+    private String orderId;
+    private BigDecimal amount;
+}`,
+            entity: `@Entity
+@Table(name = "user")
+public class User {
+    @Id
+    @GeneratedValue
+    @Column(name = "user_id")
+    @Comment("用户唯一ID")
+    private Long userId;
+
+    @Column(length = 50)
+    @Comment("用户姓名")
+    private String name;
+
+    @Column(unique = true)
+    @Comment("邮箱地址")
+    private String email;
+
+    @Column(name = "birth_date")
+    @Comment("出生日期")
+    private Date birthday;
+
+    @Comment("年龄")
+    private Integer age;
+}`
+        };
+
+        codeTabs.addEventListener('click', (e) => {
+            const tab = e.target.closest('.tab');
+            if (!tab) return;
+            // 更新激活状态
+            codeTabs.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            tab.classList.add('active');
+            // 更新代码内容
+            const tabKey = tab.dataset.tab;
+            if (tabData[tabKey]) {
+                codeEditor.value = tabData[tabKey];
+            }
+        });
+
+        // ========== 文档生成 ==========
+        function generateDoc() {
+            const httpMethod = document.getElementById('httpMethod').value;
+            const apiPath = document.getElementById('apiPath').value;
+            const apiName = document.getElementById('apiName').value;
+            const methodClass = httpMethod === 'POST' ? 'method-post' :
+                httpMethod === 'GET' ? 'method-get' :
+                httpMethod === 'PUT' ? 'method-put' : 'method-delete';
+            const methodColor = httpMethod === 'POST' ? '#4f6ef7' :
+                httpMethod === 'GET' ? '#22c55e' :
+                httpMethod === 'PUT' ? '#f59e0b' : '#ef4444';
+
+            const aiNote = aiEnabled ? '（AI已补全描述）' : '';
+            const aiTag = aiEnabled ? ' <span class="tag">AI增强</span>' : '';
+
+            const docHTML = `
+                <!-- 接口概要卡片 -->
+                <div class="doc-card">
+                    <div class="doc-card-header" onclick="toggleCard(this)">
+                        <span class="method-badge ${methodClass}">${httpMethod}</span>
+                        <span style="font-family:var(--font-mono);font-size:13px;">${escapeHtml(apiPath)}</span>
+                        <span style="margin-left:auto;font-size:12px;color:var(--text-muted);">点击折叠 ▾</span>
+                    </div>
+                    <div class="doc-card-body" style="max-height:800px;">
+                        <div class="doc-card-body-inner">
+                            <h3 style="margin:0 0 4px;font-size:18px;">${escapeHtml(apiName)} ${aiTag}</h3>
+                            <p style="color:var(--text-secondary);font-size:13px;margin:0 0 14px;">
+                                获取指定用户的详细信息，包含角色信息和订单列表。${aiNote}
+                            </p>
+                            <div class="flex-row">
+                                <span style="font-size:12px;color:var(--text-muted);">Content-Type:</span>
+                                <span class="type-tag">application/json</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 请求头卡片 -->
+                <div class="doc-card">
+                    <div class="doc-card-header" onclick="toggleCard(this)">
+                        📨 请求头 (Headers)
+                        <span style="margin-left:auto;font-size:12px;color:var(--text-muted);">点击折叠 ▾</span>
+                    </div>
+                    <div class="doc-card-body" style="max-height:600px;">
+                        <div class="doc-card-body-inner">
+                            <table class="param-table">
+                                <thead>
+                                    <tr><th>Header 名称</th><th>值/示例</th><th>必填</th><th>说明</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><code>Authorization</code></td>
+                                        <td><code>Bearer &lt;token&gt;</code></td>
+                                        <td><span class="required-dot">●</span> 是</td>
+                                        <td>用户认证令牌</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code>Content-Type</code></td>
+                                        <td><code>application/json</code></td>
+                                        <td><span class="required-dot">●</span> 是</td>
+                                        <td>请求体格式</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 请求参数卡片 -->
+                <div class="doc-card">
+                    <div class="doc-card-header" onclick="toggleCard(this)">
+                        📥 请求参数 (Body)
+                        <span style="margin-left:auto;font-size:12px;color:var(--text-muted);">点击折叠 ▾</span>
+                    </div>
+                    <div class="doc-card-body" style="max-height:1000px;">
+                        <div class="doc-card-body-inner">
+                            <div class="section-title">Body 参数（JSON）</div>
+                            <table class="param-table">
+                                <thead>
+                                    <tr><th>字段名</th><th>类型</th><th>必填</th><th>约束</th><th>说明</th><th>示例值</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><code>user_id</code></td>
+                                        <td><span class="type-tag">Long</span></td>
+                                        <td><span class="required-dot">●</span> 是</td>
+                                        <td>@NotNull</td>
+                                        <td>用户ID不能为空${aiEnabled ? '，用于唯一标识用户' : ''}</td>
+                                        <td><code>10086</code></td>
+                                    </tr>
+                                    <tr>
+                                        <td><code>name</code></td>
+                                        <td><span class="type-tag">String</span></td>
+                                        <td><span class="required-dot">●</span> 是</td>
+                                        <td>@NotBlank, @Size(max=50)</td>
+                                        <td>姓名长度不超过50${aiEnabled ? '，用户真实姓名' : ''}</td>
+                                        <td><code>"张三"</code></td>
+                                    </tr>
+                                    <tr>
+                                        <td><code>email</code></td>
+                                        <td><span class="type-tag">String</span></td>
+                                        <td>否</td>
+                                        <td>@Email</td>
+                                        <td>邮箱地址${aiEnabled ? '，需符合邮箱格式' : ''}</td>
+                                        <td><code>"user@example.com"</code></td>
+                                    </tr>
+                                    <tr>
+                                        <td><code>birthday</code></td>
+                                        <td><span class="type-tag">Date</span></td>
+                                        <td>否</td>
+                                        <td>@JsonFormat(yyyy-MM-dd)</td>
+                                        <td>出生日期${aiEnabled ? '，格式为年-月-日' : ''}</td>
+                                        <td><code>"1995-06-15"</code></td>
+                                    </tr>
+                                    <tr>
+                                        <td><code>age</code></td>
+                                        <td><span class="type-tag">Integer</span></td>
+                                        <td>否</td>
+                                        <td>-</td>
+                                        <td>年龄${aiEnabled ? '，用户当前年龄' : ''}</td>
+                                        <td><code>28</code></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                            <div class="section-title">请求示例</div>
+                            <div class="json-block" style="position:relative;">
+                                <button class="copy-btn" onclick="copyCode(this)">📋 复制</button>
+{
+  "user_id": 10086,
+  "name": "张三",
+  "email": "user@example.com",
+  "birthday": "1995-06-15",
+  "age": 28
+}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 响应参数卡片 -->
+                <div class="doc-card">
+                    <div class="doc-card-header" onclick="toggleCard(this)">
+                        📤 响应参数 (Response)
+                        <span style="margin-left:auto;font-size:12px;color:var(--text-muted);">点击折叠 ▾</span>
+                    </div>
+                    <div class="doc-card-body" style="max-height:1200px;">
+                        <div class="doc-card-body-inner">
+                            <div class="section-title">响应 Body（JSON）</div>
+                            <table class="param-table">
+                                <thead>
+                                    <tr><th>字段名</th><th>类型</th><th>必填</th><th>说明</th><th>示例值</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><code>user_id</code></td>
+                                        <td><span class="type-tag">Long</span></td>
+                                        <td>是</td>
+                                        <td>用户唯一ID${aiEnabled ? '（继承自Entity注释）' : ''}</td>
+                                        <td><code>10086</code></td>
+                                    </tr>
+                                    <tr>
+                                        <td><code>name</code></td>
+                                        <td><span class="type-tag">String</span></td>
+                                        <td>是</td>
+                                        <td>用户姓名</td>
+                                        <td><code>"张三"</code></td>
+                                    </tr>
+                                    <tr>
+                                        <td><code>email</code></td>
+                                        <td><span class="type-tag">String</span></td>
+                                        <td>否</td>
+                                        <td>邮箱地址</td>
+                                        <td><code>"user@example.com"</code></td>
+                                    </tr>
+                                    <tr style="background:var(--surface-2);">
+                                        <td colspan="5" style="font-weight:600;padding:8px 12px;">
+                                            📎 <code>role_info</code> <span class="type-tag">Object</span> — 角色信息
+                                        </td>
+                                    </tr>
+                                    <tr class="nested-indent">
+                                        <td style="padding-left:32px;"><code>roleName</code></td>
+                                        <td><span class="type-tag">String</span></td>
+                                        <td>否</td>
+                                        <td>角色名称</td>
+                                        <td><code>"管理员"</code></td>
+                                    </tr>
+                                    <tr class="nested-indent">
+                                        <td style="padding-left:32px;"><code>level</code></td>
+                                        <td><span class="type-tag">Integer</span></td>
+                                        <td>否</td>
+                                        <td>角色等级</td>
+                                        <td><code>5</code></td>
+                                    </tr>
+                                    <tr style="background:var(--surface-2);">
+                                        <td colspan="5" style="font-weight:600;padding:8px 12px;">
+                                            📎 <code>order_list</code> <span class="type-tag">Array</span> — 订单列表
+                                        </td>
+                                    </tr>
+                                    <tr class="nested-indent">
+                                        <td style="padding-left:32px;"><code>orderId</code></td>
+                                        <td><span class="type-tag">String</span></td>
+                                        <td>否</td>
+                                        <td>订单ID</td>
+                                        <td><code>"ORD-20240101"</code></td>
+                                    </tr>
+                                    <tr class="nested-indent">
+                                        <td style="padding-left:32px;"><code>amount</code></td>
+                                        <td><span class="type-tag">BigDecimal</span></td>
+                                        <td>否</td>
+                                        <td>订单金额</td>
+                                        <td><code>299.99</code></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                            <div class="section-title">响应示例</div>
+                            <div class="json-block" style="position:relative;">
+                                <button class="copy-btn" onclick="copyCode(this)">📋 复制</button>
+{
+  "code": 200,
+  "message": "success",
+  "data": {
+    "user_id": 10086,
+    "name": "张三",
+    "email": "user@example.com",
+    "birthday": "1995-06-15",
+    "age": 28,
+    "role_info": {
+      "roleName": "管理员",
+      "level": 5
+    },
+    "order_list": [
+      {
+        "orderId": "ORD-20240101",
+        "amount": 299.99
+      }
+    ]
+  }
+}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Path参数说明 -->
+                <div class="doc-card">
+                    <div class="doc-card-header" onclick="toggleCard(this)">
+                        🔗 URL 路径参数 (Path)
+                        <span style="margin-left:auto;font-size:12px;color:var(--text-muted);">点击折叠 ▾</span>
+                    </div>
+                    <div class="doc-card-body" style="max-height:400px;">
+                        <div class="doc-card-body-inner">
+                            <p style="font-size:12px;color:var(--text-muted);margin-bottom:8px;">
+                                🧠 系统自动从URL <code>/api/user/{id}/info</code> 中识别出路径参数（原型中URL为静态示例）
+                            </p>
+                            <table class="param-table">
+                                <thead><tr><th>参数名</th><th>类型</th><th>必填</th><th>说明</th></tr></thead>
+                                <tbody>
+                                    <tr><td><code>id</code></td><td><span class="type-tag">Long</span></td><td><span class="required-dot">●</span> 是</td><td>用户ID（自动从URL占位符提取）</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 错误码 -->
+                <div class="doc-card">
+                    <div class="doc-card-header" onclick="toggleCard(this)">
+                        ⚠️ 错误码说明
+                        <span style="margin-left:auto;font-size:12px;color:var(--text-muted);">点击折叠 ▾</span>
+                    </div>
+                    <div class="doc-card-body" style="max-height:400px;">
+                        <div class="doc-card-body-inner">
+                            <table class="param-table">
+                                <thead><tr><th>错误码</th><th>说明</th></tr></thead>
+                                <tbody>
+                                    <tr><td><code>400</code></td><td>请求参数校验失败</td></tr>
+                                    <tr><td><code>401</code></td><td>未认证，请携带有效Token</td></tr>
+                                    <tr><td><code>404</code></td><td>用户不存在</td></tr>
+                                    <tr><td><code>500</code></td><td>服务器内部错误</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('emptyState').style.display = 'none';
+            const docArea = document.getElementById('docArea');
+            docArea.style.display = 'block';
+            docArea.innerHTML = docHTML;
+
+            // 滚动到顶部
+            document.querySelector('.preview-content').scrollTop = 0;
+        }
+
+        // ========== 折叠卡片 ==========
+        function toggleCard(header) {
+            const body = header.nextElementSibling;
+            if (!body || !body.classList.contains('doc-card-body')) return;
+            if (body.classList.contains('collapsed')) {
+                body.classList.remove('collapsed');
+                body.style.maxHeight = body.scrollHeight + 'px';
+                header.querySelector('span:last-child').textContent = '点击折叠 ▾';
+            } else {
+                body.style.maxHeight = body.scrollHeight + 'px';
+                requestAnimationFrame(() => {
+                    body.classList.add('collapsed');
+                    body.style.maxHeight = '0px';
+                });
+                header.querySelector('span:last-child').textContent = '点击展开 ▸';
+            }
+        }
+
+        // ========== 复制代码 ==========
+        function copyCode(btn) {
+            const block = btn.closest('.json-block');
+            const text = block.textContent.replace(/📋 复制\s*/, '').trim();
+            navigator.clipboard.writeText(text).then(() => {
+                btn.textContent = '✅ 已复制';
+                setTimeout(() => { btn.textContent = '📋 复制'; }, 1500);
+            }).catch(() => {
+                alert('复制失败，请手动选择复制');
+            });
+        }
+
+        // ========== 转义HTML ==========
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        // ========== 初始化：自动生成示例文档 ==========
+        setTimeout(() => {
+            generateDoc();
+        }, 300);
+
+        console.log('✅ Code2Doc 原型图已就绪');
+        console.log('  - 左侧面板：编辑接口信息、粘贴代码、切换DTO/VO/Entity标签');
+        console.log('  - 右侧面板：实时预览美化的接口文档');
+        console.log('  - 支持折叠卡片、复制JSON示例');
+        console.log('  - 支持亮色/暗色主题切换');
+        console.log('  - AI开关可控制描述增强');
+        console.log('  - 点击"生成接口文档"按钮重新生成');
+    </script>
+</body>
+</html>
